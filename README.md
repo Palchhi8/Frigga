@@ -9,7 +9,7 @@ A full-stack MERN (MongoDB, Express, React, Node.js) website uptime monitoring a
 - **SSRF Guard**: Rejects private/local hostnames and IPs (`localhost`, `0.0.0.0`, `127.x`, `10.x`, `192.168.x`, `172.16-31.x`) during URL validation.
 - **Scheduled Checks**: Background `node-cron` scheduler runs every minute to check active monitors whose interval has elapsed.
 - **Automatic Incident Tracking**: Opens an incident when a check fails (non-2xx/3xx status or network/timeout error) and resolves it automatically when the site recovers.
-- **Dashboard & Analytics**: Live monitor cards with status badges (`up`, `down`, `unknown`), 30-second background refresh, 24-hour uptime percentage, average response time, Recharts response-time line chart, and incident history table.
+- **Dashboard & Analytics**: Table-like monitor list showing status dot and label, response time sparklines, 30-segment uptime bar with check tooltips, search, status filter tabs (`All`, `Up`, `Down`, `Paused`), sorting (`Status`, `Name`, `Response time`), 30-second background refresh, modals for adding and deleting monitors, action toasts, and a monitor detail page with 24-hour metrics, Recharts response-time chart (`Last 20` / `Last 50`), and a sticky-header incident table.
 - **Data Retention**: MongoDB TTL index automatically expires check records after 30 days.
 
 ## Tech Stack
@@ -27,6 +27,9 @@ A full-stack MERN (MongoDB, Express, React, Node.js) website uptime monitoring a
 Frigga/
 ├── .gitignore
 ├── README.md
+├── docs/
+│   └── screenshots/
+│       └── .gitkeep
 ├── client/
 │   ├── index.html
 │   ├── package.json
@@ -34,7 +37,8 @@ Frigga/
 │   └── src/
 │       ├── api/axios.js            # Axios instance with auth header & 401 redirect
 │       ├── components/
-│       │   ├── MonitorCard.jsx
+│       │   ├── Modal.jsx           # Focus-trapped modal dialog (add/delete)
+│       │   ├── MonitorCard.jsx     # Table-like monitor row with sparkline & 30-check bar
 │       │   ├── Navbar.jsx
 │       │   └── ProtectedRoute.jsx
 │       ├── context/AuthContext.jsx # Auth state persisted in localStorage
@@ -119,19 +123,19 @@ Frigga/
 
 ### 1. Configure Environment Variables
 
-Copy `server/.env.example` to `server/.env` and fill in the values:
+Copy `server/.env.example` to `server/.env` and set these variables:
 
 ```env
-PORT=5000
-MONGO_URI=your_mongodb_atlas_uri
-MONGO_URI_TEST=your_separate_mongodb_test_uri
-JWT_SECRET=your_jwt_secret
+PORT=
+MONGO_URI=
+MONGO_URI_TEST=
+JWT_SECRET=
 ```
 
-Optional for the frontend (defaults to `http://localhost:5000/api`):
+Optional in `client/.env` (defaults to the local backend if unset):
 
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=
 ```
 
 ### 2. Install Dependencies
@@ -146,7 +150,7 @@ npm install
 
 ## How to Run
 
-### Start the Backend
+### Start the Backend (port 5000 by default)
 
 ```powershell
 cd server
@@ -160,7 +164,7 @@ cd server
 npm start
 ```
 
-### Start the Frontend
+### Start the Frontend (port 5173)
 
 ```powershell
 cd client
@@ -171,7 +175,7 @@ Open `http://localhost:5173` in your browser.
 
 ### Seed Demo Data
 
-Populates (and resets only) the demo account (`demo@example.com` / `demo1234`) with 3 monitors, 300 checks, and 2 incidents:
+Demo account: `demo@example.com` / `demo1234` — populate or reset the demo user (`3` monitors, `300` checks, `2` incidents) with:
 
 ```powershell
 cd server
@@ -189,9 +193,17 @@ npm test
 
 ## Screenshots / Demo
 
-<!-- Add screenshots or a demo GIF/recording link here after completing your browser walkthrough -->
-- Dashboard view (seeded monitors, status badges, response times)
-- Monitor detail view (24h stats, Recharts response time chart, incident table)
+![Dashboard monitor list](docs/screenshots/dashboard.png)
+*Dashboard showing the summary strip, filter tabs, sparklines, and 30-segment uptime bars.*
+
+![Monitor detail view](docs/screenshots/monitor-detail.png)
+*Monitor detail page with 24-hour stats, Recharts response time chart, and incident history.*
+
+![Add monitor modal](docs/screenshots/add-monitor.png)
+*Add monitor modal with inline field validation.*
+
+![Mobile responsive layout](docs/screenshots/mobile.png)
+*Responsive single-column monitor layout on mobile width.*
 
 ## Known Limitations
 
@@ -202,7 +214,8 @@ npm test
 - **Email enumeration on registration**: `POST /api/auth/register` returns `409 Email already exists` when an account already exists.
 - **Dashboard polling overhead**: Every 30 seconds, the dashboard fires one extra `GET /api/monitors/:id/checks` request per monitor to display the latest response time.
 - **In-process scheduler**: `node-cron` runs inside the API server process, so running multiple API replicas would duplicate checks.
-- **Raw error messages**: The global error handler forwards `err.message` directly in JSON error responses.
+- **Raw error messages**: Client errors (`< 500`) return `err.message` directly in JSON responses (while `>= 500` errors return `"Something went wrong"`).
+- **Unhandled process errors exit the server**: `unhandledRejection` and `uncaughtException` handlers in `server.js` log the error and terminate the process (`process.exit(1)`).
 
 ## AI Development Experience (Code0 & Follow-up Fixes)
 

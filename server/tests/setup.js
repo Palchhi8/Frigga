@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const dns = require('dns');
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 

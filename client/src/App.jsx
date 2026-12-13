@@ -9,11 +9,7 @@ import MonitorDetail from './pages/MonitorDetail';
 import NotFound from './pages/NotFound';
 
 function PublicRoute({ children }) {
-  const { token, loading } = useAuth();
-
-  if (loading) {
-    return <p>Loading...</p>;
-  }
+  const { token } = useAuth();
 
   if (token) {
     return <Navigate to="/" replace />;

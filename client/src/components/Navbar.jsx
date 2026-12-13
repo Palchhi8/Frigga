@@ -9,10 +9,16 @@ export default function Navbar() {
   }
 
   return (
-    <nav>
-      <Link to="/">Uptime Monitor</Link>
-      <span>{user.name}</span>
-      <button onClick={logout}>Logout</button>
+    <nav className="navbar">
+      <Link className="navbar-brand" to="/">
+        Uptime Monitor
+      </Link>
+      <div className="navbar-right">
+        <span className="navbar-user">{user.name}</span>
+        <button className="btn-text" type="button" onClick={logout}>
+          Log out
+        </button>
+      </div>
     </nav>
   );
 }
