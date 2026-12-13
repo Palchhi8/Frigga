@@ -1,27 +1,67 @@
 # Uptime Monitor
 
-A full-stack MERN (MongoDB, Express, React, Node.js) website uptime monitoring application with scheduled health checks, automatic incident tracking, and a React dashboard showing uptime percentage, response times, and incident history.
+A full-stack MERN (MongoDB, Express, React, Node.js) website uptime monitoring application with scheduled health checks, automatic incident tracking, and a clean operations dashboard. Users register websites to monitor on a configurable interval, track response times and 24-hour uptime, and automatically open and resolve outage incidents when a target goes down and recovers.
 
-## Features
+- **Repository**: https://github.com/Palchhi8/Frigga
+- **Demo account** *(after running `npm run seed`)*: `demo@example.com` / `demo1234`
 
-- **User Authentication**: Register and log in with JWT-based authentication (`bcryptjs` password hashing, 7-day token expiry).
-- **Monitor Management**: Add, pause/resume, and delete website monitors (up to 10 monitors per user, configurable check interval from 1 to 60 minutes).
-- **SSRF Guard**: Rejects private/local hostnames and IPs (`localhost`, `0.0.0.0`, `127.x`, `10.x`, `192.168.x`, `172.16-31.x`) during URL validation.
-- **Scheduled Checks**: Background `node-cron` scheduler runs every minute to check active monitors whose interval has elapsed.
-- **Automatic Incident Tracking**: Opens an incident when a check fails (non-2xx/3xx status or network/timeout error) and resolves it automatically when the site recovers.
-- **Dashboard & Analytics**: Table-like monitor list showing status dot and label, response time sparklines, 30-segment uptime bar with check tooltips, search, status filter tabs (`All`, `Up`, `Down`, `Paused`), sorting (`Status`, `Name`, `Response time`), 30-second background refresh, modals for adding and deleting monitors, action toasts, and a monitor detail page with 24-hour metrics, Recharts response-time chart (`Last 20` / `Last 50`), and a sticky-header incident table.
+## Contents
+
+- [Problem and User Workflow](#problem-and-user-workflow)
+- [Features and Functionality](#features-and-functionality)
+- [Technologies Used](#technologies-used)
+- [Application Architecture](#application-architecture)
+- [Setup and Installation](#setup-and-installation)
+- [How to Run](#how-to-run)
+- [Testing and Debugging](#testing-and-debugging)
+- [Screenshots](#screenshots)
+- [AI Development Experience (Code0)](#ai-development-experience-code0)
+- [Known Limitations](#known-limitations)
+
+---
+
+## Problem and User Workflow
+
+Small teams often find out their site is down from customers, not from their own tools. This app checks sites automatically, keeps a history of every check, and records each outage as an incident.
+
+1. Register or log in to an account.
+2. Add a website URL with a check interval (1 to 60 minutes).
+3. The server checks each active URL on schedule and saves each result.
+4. An incident opens when a check fails and closes when the site recovers.
+5. The dashboard shows current status, response times, and uptime, and the detail page shows the response-time chart and incident history.
+
+---
+
+## Features and Functionality
+
+- **User Authentication**: Registration and login with `bcryptjs` password hashing and 7-day JWT authentication.
+- **Monitor Management**: Add, pause/resume, and delete website monitors (up to 10 monitors per user, configurable check interval from `1` to `60` minutes).
+- **SSRF Protection**: Rejects private and local hostnames (`localhost`, `0.0.0.0`, `127.x`, `10.x`, `192.168.x`, `172.16–31.x`) during Zod URL validation.
+- **Scheduled Health Checks**: Background `node-cron` scheduler runs every minute to check active monitors whose interval has elapsed.
+- **Automatic Incident Tracking**: Opens an incident when a check fails (HTTP status outside `200–399`, timeout, or network error) and resolves it automatically when the site recovers.
+- **Operations Dashboard**:
+  - Summary strip showing total, up, down, and paused monitor counts.
+  - Table-style monitor list with status dot and label, inline SVG response-time sparkline, 30-segment recent-check bar with tooltips, latest response time, and relative last-checked timestamp.
+  - Instant search, status filter tabs (`All`, `Up`, `Down`, `Paused`), sorting (`Status`, `Name`, `Response time`), 30-second background refresh, accessible add/delete modals, and action toasts.
+- **Monitor Detail Page**: 24-hour uptime percentage, average/latest response time, total incidents, interactive Recharts response-time line chart (`Last 20` / `Last 50` checks), and sticky-header incident table.
 - **Data Retention**: MongoDB TTL index automatically expires check records after 30 days.
 
-## Tech Stack
+---
 
-- **Backend**: Node.js (CommonJS), Express 4, Mongoose, JSON Web Token (`jsonwebtoken`), `bcryptjs`, `axios`, `node-cron`, `zod`, `cors`, `dotenv`
-- **Testing**: Jest + Supertest
-- **Frontend**: React 19 (Vite), `react-router-dom`, `axios`, `recharts`, plain CSS
-- **Database**: MongoDB Atlas
+## Technologies Used
 
-## Architecture
+| Layer | Technologies |
+| --- | --- |
+| **Backend** | Node.js (CommonJS), Express 4, Mongoose, `jsonwebtoken`, `bcryptjs`, `axios`, `node-cron`, `zod`, `cors`, `dotenv` |
+| **Database** | MongoDB Atlas |
+| **Testing** | Jest, Supertest |
+| **Frontend** | React 19 (Vite), `react-router-dom`, `axios`, `recharts`, plain CSS (`IBM Plex Sans` & `IBM Plex Mono`) |
 
-### Project Structure
+---
+
+## Application Architecture
+
+### Folder Structure
 
 ```text
 Frigga/
@@ -29,18 +69,21 @@ Frigga/
 ├── README.md
 ├── docs/
 │   └── screenshots/
-│       └── .gitkeep
+│       ├── dashboard.png
+│       ├── monitor-detail.png
+│       ├── add-monitor.png
+│       └── mobile.png
 ├── client/
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
 │   └── src/
-│       ├── api/axios.js            # Axios instance with auth header & 401 redirect
+│       ├── api/axios.js            # Axios instance with Bearer token header & 401 redirect
 │       ├── components/
 │       │   ├── Modal.jsx           # Focus-trapped modal dialog (add/delete)
-│       │   ├── MonitorCard.jsx     # Table-like monitor row with sparkline & 30-check bar
-│       │   ├── Navbar.jsx
-│       │   └── ProtectedRoute.jsx
+│       │   ├── MonitorCard.jsx     # Monitor row with sparkline, 30-check bar & row menu
+│       │   ├── Navbar.jsx          # Sticky top bar with user name & log out button
+│       │   └── ProtectedRoute.jsx  # Redirects unauthenticated users to /login
 │       ├── context/AuthContext.jsx # Auth state persisted in localStorage
 │       ├── pages/
 │       │   ├── Dashboard.jsx
@@ -60,9 +103,9 @@ Frigga/
     │   │   ├── auth.controller.js
     │   │   └── monitor.controller.js
     │   ├── middleware/
-    │   │   ├── auth.js
-    │   │   ├── errorHandler.js
-    │   │   └── validate.js
+    │   │   ├── auth.js             # Verifies JWT and attaches req.userId
+    │   │   ├── errorHandler.js     # Logs errors; hides 5xx details behind generic message
+    │   │   └── validate.js         # Zod request body validation (keeps trimmed/lowercased data)
     │   ├── models/
     │   │   ├── Check.js
     │   │   ├── Incident.js
@@ -70,58 +113,75 @@ Frigga/
     │   │   └── User.js
     │   ├── routes/
     │   │   ├── auth.routes.js
-    │   │   └── monitor.routes.js
+    │   │   └── monitor.routes.js   # Includes router.param('id') ObjectId check
     │   ├── services/
-    │   │   ├── checker.js          # Single monitor HTTP check + incident open/close
-    │   │   └── scheduler.js        # Every-minute cron runner for due monitors
-    │   ├── utils/urlCheck.js       # Private/local host rejection
+    │   │   ├── checker.js          # HTTP check + Check & Incident creation/resolution
+    │   │   └── scheduler.js        # Every-minute cron job for due monitors
+    │   ├── utils/urlCheck.js       # Rejects private/local hostnames and IPs
     │   ├── validators/
     │   │   ├── auth.schema.js
     │   │   └── monitor.schema.js
-    │   ├── app.js                  # Express app (routes + error handling)
-    │   ├── seed.js                 # Scoped demo user/monitors/checks/incidents seed
-    │   └── server.js               # DNS setup, env validation, DB connect, scheduler, listen
+    │   ├── app.js                  # Express app (routes, /api 404, error handler)
+    │   ├── seed.js                 # Scoped demo data seeder
+    │   └── server.js               # DNS setup, env check, DB connection, scheduler, listen
     └── tests/
         ├── auth.test.js
         ├── checker.test.js
         ├── monitor.test.js
-        └── setup.js
+        └── setup.js                # Isolated MONGO_URI_TEST guard + per-test cleanup
 ```
 
 ### Data Models
 
-- **User**: `name`, `email` (unique, lowercase), `passwordHash`, timestamps
-- **Monitor**: `user` (ref `User`), `name`, `url`, `intervalMinutes` (1–60, default 5), `status` (`up` / `down` / `unknown`), `lastCheckedAt` (default `null`), `isActive`, timestamps
-- **Check**: `monitor` (ref `Monitor`), `isUp`, `statusCode`, `responseTimeMs`, `error`, timestamps (compound index on `{ monitor, createdAt }` and 30-day TTL index on `createdAt`)
-- **Incident**: `monitor` (ref `Monitor`), `startedAt`, `resolvedAt` (`null` while open), `reason`, timestamps
+| Model | Key Fields & Indexes |
+| --- | --- |
+| **User** | `name`, `email` (unique, lowercase), `passwordHash`, timestamps |
+| **Monitor** | `user` (ref `User`), `name`, `url`, `intervalMinutes` (`1–60`, default `5`), `status` (`up` / `down` / `unknown`), `lastCheckedAt` (default `null`), `isActive`, timestamps |
+| **Check** | `monitor` (ref `Monitor`), `isUp`, `statusCode`, `responseTimeMs`, `error`, timestamps; compound index `{ monitor: 1, createdAt: -1 }` and 30-day TTL index on `createdAt` |
+| **Incident** | `monitor` (ref `Monitor`), `startedAt`, `resolvedAt` (`null` while open), `reason`, timestamps |
 
-### API Routes
+### API Endpoints
 
-- `GET /api/health` — Health check (`{ status: "ok" }`)
-- `POST /api/auth/register` — Register a new user and return JWT + user profile
-- `POST /api/auth/login` — Authenticate user and return JWT + user profile
-- `GET /api/monitors` — List monitors owned by the authenticated user
-- `POST /api/monitors` — Create a monitor (max 10 per user)
-- `PUT /api/monitors/:id` — Update monitor details or pause/resume (`isActive`)
-- `DELETE /api/monitors/:id` — Delete monitor and its checks/incidents
-- `GET /api/monitors/:id/checks` — Latest 50 checks for the monitor
-- `GET /api/monitors/:id/incidents` — Incident history for the monitor
-- `GET /api/monitors/:id/stats` — Last 24h `uptimePercentage`, `avgResponseTimeMs`, and `totalIncidents`
+| Method & Route | Auth | Purpose |
+| --- | --- | --- |
+| `GET /api/health` | Public | Server health check (`{ status: "ok" }`) |
+| `POST /api/auth/register` | Public | Register a new user and return JWT + user profile |
+| `POST /api/auth/login` | Public | Authenticate user and return JWT + user profile |
+| `GET /api/monitors` | JWT | List monitors owned by the authenticated user |
+| `POST /api/monitors` | JWT | Create a monitor (max 10 per user) |
+| `PUT /api/monitors/:id` | JWT | Update monitor details or pause/resume (`isActive`) |
+| `DELETE /api/monitors/:id` | JWT | Delete monitor and its checks/incidents |
+| `GET /api/monitors/:id/checks` | JWT | Latest 50 checks for the monitor |
+| `GET /api/monitors/:id/incidents` | JWT | Incident history for the monitor |
+| `GET /api/monitors/:id/stats` | JWT | Last 24h `uptimePercentage`, `avgResponseTimeMs`, and `totalIncidents` |
 
 ### Background Monitoring Flow
 
-1. `server.js` configures DNS (`8.8.8.8`, `1.1.1.1`) for MongoDB Atlas SRV lookup, validates `JWT_SECRET`, opens the Mongoose connection, and starts the HTTP server and scheduler.
-2. `services/scheduler.js` runs every minute via `node-cron`, finds active monitors where `lastCheckedAt` is `null` or `lastCheckedAt + intervalMinutes <= now`, and invokes `checkMonitor` via `Promise.allSettled`.
-3. `services/checker.js` sends an `axios.get` request (10s timeout), records response time and status (`200–399` is `up`), saves a `Check`, opens an `Incident` if down with no open incident, resolves any open `Incident` on recovery, and updates the monitor's `status` and `lastCheckedAt`.
+1. `server.js` configures DNS (`8.8.8.8`, `1.1.1.1`) for MongoDB Atlas SRV lookup, verifies `JWT_SECRET`, opens the Mongoose connection, and starts the HTTP server and scheduler.
+2. `services/scheduler.js` runs every minute via `node-cron`, queries active monitors whose `lastCheckedAt` is `null` or older than `intervalMinutes`, and runs `checkMonitor` via `Promise.allSettled`.
+3. `services/checker.js` sends an `axios.get` request (`10s` timeout), treats status `200–399` as up, saves a `Check`, opens an `Incident` on failure if none is open (or resolves an open `Incident` on recovery), and updates the monitor's `status` and `lastCheckedAt`.
 
-## Setup
+---
+
+## Setup and Installation
 
 ### Prerequisites
 
-- Node.js (v20+ / tested on v24)
-- MongoDB Atlas connection string (a separate database URI is recommended for `MONGO_URI_TEST` because tests clear collections after each test)
+- Node.js (tested on v24.13.1)
+- A MongoDB Atlas account
 
-### 1. Configure Environment Variables
+### 1. Create a MongoDB Atlas Database
+
+Create a free MongoDB Atlas cluster, add a database user, allow your IP under Network Access, and use one database name for `MONGO_URI` and a different one for `MONGO_URI_TEST`.
+
+### 2. Clone the Repository
+
+```powershell
+git clone https://github.com/Palchhi8/Frigga.git
+cd Frigga
+```
+
+### 3. Configure Environment Variables
 
 Copy `server/.env.example` to `server/.env` and set these variables:
 
@@ -132,13 +192,13 @@ MONGO_URI_TEST=
 JWT_SECRET=
 ```
 
-Optional in `client/.env` (defaults to the local backend if unset):
+Optional in `client/.env` (defaults to `http://localhost:5000/api` if unset):
 
 ```env
 VITE_API_URL=
 ```
 
-### 2. Install Dependencies
+### 4. Install Dependencies
 
 ```powershell
 cd server
@@ -148,9 +208,11 @@ cd ..\client
 npm install
 ```
 
+---
+
 ## How to Run
 
-### Start the Backend (port 5000 by default)
+### Start the Backend (port `5000` by default)
 
 ```powershell
 cd server
@@ -164,7 +226,7 @@ cd server
 npm start
 ```
 
-### Start the Frontend (port 5173)
+### Start the Frontend (port `5173`)
 
 ```powershell
 cd client
@@ -175,7 +237,7 @@ Open `http://localhost:5173` in your browser.
 
 ### Seed Demo Data
 
-Demo account: `demo@example.com` / `demo1234` — populate or reset the demo user (`3` monitors, `300` checks, `2` incidents) with:
+Demo account: `demo@example.com` / `demo1234`. Populates (and resets only) the demo user's monitors, checks, and incidents:
 
 ```powershell
 cd server
@@ -184,26 +246,90 @@ npm run seed
 
 ### Run Backend Tests
 
-Ensure `MONGO_URI_TEST` in `server/.env` points to a dedicated test database (not your main database, because `tests/setup.js` clears all collections after each test):
+Ensure `MONGO_URI_TEST` in `server/.env` points to a dedicated test database (not your main database):
 
 ```powershell
 cd server
 npm test
 ```
 
-## Screenshots / Demo
+---
+
+## Testing and Debugging
+
+Backend integration tests run with Jest and Supertest (`npm test` in `server/`), covering 3 suites and 10 tests:
+
+- `server/tests/auth.test.js` (5 tests): `register success`, `duplicate email returns 409`, `login success`, `wrong password returns 401`, and `protected route without a token returns 401`.
+- `server/tests/monitor.test.js` (4 tests): `create valid monitor`, `invalid URL returns 400`, `localhost rejected 400`, and `cannot access another user's monitor`.
+- `server/tests/checker.test.js` (1 test): `a failed check opens an incident and a later successful check closes it` (with `axios` mocked).
+
+All suites run against a separate `MONGO_URI_TEST` database. A guard in `server/tests/setup.js` throws an error and refuses to run if `MONGO_URI_TEST` is missing or equal to `MONGO_URI`, and `afterEach` clears all collections in the test database.
+
+### Bugs Found and Fixed
+
+1. Malformed emails were accepted because the validation result was discarded.
+2. Registration did not update the auth state, so new users were sent back to the login page.
+3. Invalid monitor ids returned 500 instead of 404.
+4. New monitors waited a full interval before their first check.
+5. Deleting a monitor left its checks and incidents behind.
+6. The MongoDB Atlas SRV lookup failed on my network until public DNS servers were set.
+7. The generated client had no Vite entry file, and some folders were created in the wrong place, so imports broke until I moved them and fixed the paths.
+
+---
+
+## Screenshots
 
 ![Dashboard monitor list](docs/screenshots/dashboard.png)
 *Dashboard showing the summary strip, filter tabs, sparklines, and 30-segment uptime bars.*
 
 ![Monitor detail view](docs/screenshots/monitor-detail.png)
-*Monitor detail page with 24-hour stats, Recharts response time chart, and incident history.*
+*Monitor detail page with 24-hour stats, Recharts response time chart, and ongoing incident.*
 
 ![Add monitor modal](docs/screenshots/add-monitor.png)
 *Add monitor modal with inline field validation.*
 
 ![Mobile responsive layout](docs/screenshots/mobile.png)
-*Responsive single-column monitor layout on mobile width.*
+*Responsive single-column monitor layout at 390px mobile width.*
+
+---
+
+## AI Development Experience (Code0)
+
+I used the Code0 VS Code extension with the OpenRouter `"Auto (free)"` model. Large prompts failed with `"tool call arguments must be valid JSON"`, so I split the work into small prompts of one or two files. The free quota of 50 requests per day ran out after the audit, and the remaining work is described under "Other tools and manual work".
+
+### Code0 Tasks
+
+1. **Backend generation**
+   - *What I asked*: Generate the Mongoose models, auth routes and controllers, monitor CRUD, Zod validators, checker, scheduler, and seed script in small prompts.
+   - *How it helped*: Produced the Mongoose schemas, JWT auth flow, and check and incident logic.
+   - *What I verified and fixed myself*: Code0 created `utils/` and `validators/` at the repository root instead of `server/src/`, so I moved them and fixed the `require` paths, including a stale `../../../validators` import in `monitor.routes.js`.
+   - *Outcome*: A layered backend under `server/src/`.
+
+2. **Test generation**
+   - *What I asked*: Generate Jest and Supertest suites for auth, monitors, and the checker.
+   - *How it helped*: Produced the test files for registration, login, route protection, monitor validation, ownership, and incident opening and closing.
+   - *What I verified and fixed myself*: I ran the suites against a separate `MONGO_URI_TEST` database that I created in Atlas, so tests could not touch real data, and confirmed that they pass.
+   - *Outcome*: 3 test suites and 10 tests passing (`auth.test.js`, `monitor.test.js`, `checker.test.js`).
+
+3. **Frontend generation**
+   - *What I asked*: Generate the React pages, components, `AuthContext`, `axios` wrapper, and styling.
+   - *How it helped*: Produced the React pages and components with Recharts.
+   - *What I verified and fixed myself*: The generated `client/` had no `package.json`, Vite config, or `src/main.jsx`, so I scaffolded a temporary Vite app, copied its config into `client/`, deleted the temporary folder, and wrote `main.jsx` myself.
+   - *Outcome*: A working Vite and React app on `http://localhost:5173`.
+
+4. **Read-only code audit of `server/` and `client/`**
+   - *What I asked*: Find bugs and missing pieces before submission.
+   - *How it helped*: It flagged real problems, including register bypassing `AuthContext`, missing `try/catch` in the auth controller and scheduler, a fallback JWT secret, unvalidated ObjectIds, a seed script that wiped whole collections, and the wrong error state in `MonitorDetail`.
+   - *What I verified and fixed myself*: I reviewed each finding, chose which to fix and which to list as known limitations, and applied or reviewed the fixes.
+   - *Outcome*: A prioritised fix list that became the final round of changes.
+
+### Other Tools and Manual Work
+
+- I used a chat assistant (Claude) for planning, choosing the project idea, writing prompts for Code0, explaining errors, and reviewing audit reports. I ran, tested, and reviewed every change.
+- After the Code0 quota ran out, the audit fixes, the UI redesign, the final cleanup, and the verification passes were done with Antigravity (Gemini) and by hand.
+- Fixed by me directly: the missing `server/.env`, the MongoDB Atlas SRV DNS failure using `dns.setServers`, the missing Vite entry file, and the malformed-email validation bug.
+
+---
 
 ## Known Limitations
 
@@ -212,42 +338,7 @@ npm test
 - **No rate limiting**: Auth and monitor endpoints do not enforce request rate limits.
 - **Open CORS**: `cors()` currently allows requests from any origin.
 - **Email enumeration on registration**: `POST /api/auth/register` returns `409 Email already exists` when an account already exists.
-- **Dashboard polling overhead**: Every 30 seconds, the dashboard fires one extra `GET /api/monitors/:id/checks` request per monitor to display the latest response time.
+- **Dashboard polling overhead**: Every 30 seconds, the dashboard fires one extra `GET /api/monitors/:id/checks` request per monitor to display the latest response time, sparkline, and 30-segment bar.
 - **In-process scheduler**: `node-cron` runs inside the API server process, so running multiple API replicas would duplicate checks.
-- **Raw error messages**: Client errors (`< 500`) return `err.message` directly in JSON responses (while `>= 500` errors return `"Something went wrong"`).
+- **Raw client error messages**: Client errors (`< 500`) return `err.message` directly in JSON responses (while `>= 500` errors return `"Something went wrong"`).
 - **Unhandled process errors exit the server**: `unhandledRejection` and `uncaughtException` handlers in `server.js` log the error and terminate the process (`process.exit(1)`).
-
-## AI Development Experience (Code0 & Follow-up Fixes)
-
-This project was built primarily using the **Code0** VS Code extension (OpenRouter `Auto (free)` model) in small staged prompts, combined with manual debugging and a final audit pass.
-
-### Code0 Development Activities
-
-1. **Staged Backend & Test Generation**
-   - *What I asked*: Generate Express models, routes, controllers, middleware, Zod validators, `checker.js`, `scheduler.js`, `seed.js`, and Jest + Supertest suites in small 1–2 file prompts (after larger multi-file prompts hit `"tool call arguments must be valid JSON"` errors).
-   - *How it helped*: Scaffolded the Mongoose schemas, JWT auth flow, check/incident logic, and test files quickly in clean CommonJS modules.
-   - *What I verified & fixed myself*: Code0 placed `utils/` and `validators/` at the repository root instead of inside `server/src/`, so I moved them and fixed the `require` paths (including a stale `../../../validators` import in `monitor.routes.js`).
-   - *Outcome*: Structured backend under `server/src/` with separated routes, controllers, services, validators, and tests.
-
-2. **React Frontend Generation**
-   - *What I asked*: Generate the React pages (`Login`, `Register`, `Dashboard`, `MonitorDetail`, `NotFound`), components (`Navbar`, `MonitorCard`, `ProtectedRoute`), `AuthContext`, `axios` wrapper, and plain CSS styling.
-   - *How it helped*: Built a clean, readable React UI with Recharts integration and responsive CSS without heavy UI libraries.
-   - *What I verified & fixed myself*: The generated `client/` folder was missing `package.json`, Vite config, and `src/main.jsx`. I scaffolded a temporary Vite app (`client-temp`), copied the config/dependencies into `client/`, and wrote `src/main.jsx` myself.
-   - *Outcome*: Working Vite + React frontend loading at `http://localhost:5173`.
-
-3. **Environment & MongoDB Atlas Connectivity Debugging**
-   - *What I asked*: Troubleshooted missing config and MongoDB Atlas SRV lookup failures (`querySrv ECONNREFUSED`).
-   - *How it helped*: Narrowed down DNS SRV resolution issues on Windows and missing environment configuration.
-   - *What I verified & fixed myself*: Created `server/.env` and added `dns.setServers(['8.8.8.8', '1.1.1.1'])` in `server.js` (and later in `seed.js` and `tests/setup.js`) so Atlas SRV lookups resolve reliably.
-   - *Outcome*: Server and seed script connect cleanly to MongoDB Atlas.
-
-4. **Email Validation Bug Fix**
-   - *What I asked*: Tighten registration email validation after observing malformed emails being accepted at `/api/auth/register`.
-   - *How it helped*: Updated `server/src/validators/auth.schema.js` with a trimmed, lowercased regex-checked email schema.
-   - *What I verified & fixed myself*: Tested malformed emails like `bad@email` and verified `400 Enter a valid email address` is returned once `validate.js` assigns `req.body = result.data`.
-   - *Outcome*: Invalid emails are rejected cleanly and normalized values persist to MongoDB.
-
-5. **Read-Only Code Audit**
-   - *What I asked*: Run a read-only audit across `server/` and `client/` to identify edge-case bugs, missing `.gitignore`/`.env.example`, and state sync issues before submission.
-   - *How it helped*: Flagged 14 concrete fixes (such as `Register.jsx` bypassing `AuthContext`, missing `try/catch` in `auth.controller.js` and `scheduler.js`, `JWT_SECRET` `'secret'` fallback, missing `ObjectId` route validation, `seed.js` wiping all collections, and `MonitorDetail.jsx` error vs. 404 precedence).
-   - *Outcome*: Produced a prioritized fix checklist. Because the Code0 free daily quota (50 requests/day) was exhausted after the audit, the audit fixes, `.gitignore` / `.env.example` setup, cleanup, seed run, and endpoint verification were completed with Antigravity (Gemini) and manual verification.
