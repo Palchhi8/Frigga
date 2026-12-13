@@ -27,7 +27,7 @@ const monitorSchema = new mongoose.Schema({
   },
   lastCheckedAt: {
     type: Date,
-    required: true,
+    default: null,
   },
   isActive: {
     type: Boolean,

@@ -1,3 +1,6 @@
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
@@ -61,11 +64,18 @@ const buildChecks = (monitorId, isDown) => {
 const seed = async () => {
   await mongoose.connect(process.env.MONGO_URI);
 
-  // Start clean so re-running the seed does not duplicate demo data.
-  await Incident.deleteMany({});
-  await Check.deleteMany({});
-  await Monitor.deleteMany({});
-  await User.deleteMany({ email: DEMO_USER.email });
+  // Only remove previous demo data so other users' monitors stay intact.
+  const existingUser = await User.findOne({ email: DEMO_USER.email });
+  if (existingUser) {
+    const existingMonitors = await Monitor.find({ user: existingUser._id }).select('_id');
+    const monitorIds = existingMonitors.map((m) => m._id);
+    if (monitorIds.length > 0) {
+      await Incident.deleteMany({ monitor: { $in: monitorIds } });
+      await Check.deleteMany({ monitor: { $in: monitorIds } });
+      await Monitor.deleteMany({ _id: { $in: monitorIds } });
+    }
+    await User.deleteOne({ _id: existingUser._id });
+  }
 
   const passwordHash = await bcrypt.hash(DEMO_USER.password, 10);
   const user = await User.create({

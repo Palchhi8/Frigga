@@ -27,7 +27,6 @@ const createMonitor = async (req, res, next) => {
       name,
       url,
       intervalMinutes: intervalMinutes === undefined ? 5 : intervalMinutes,
-      lastCheckedAt: new Date(),
     });
     await monitor.save();
 
@@ -64,6 +63,11 @@ const deleteMonitor = async (req, res, next) => {
     if (!monitor) {
       return res.status(404).json({ message: 'Monitor not found' });
     }
+
+    await Promise.all([
+      Check.deleteMany({ monitor: monitor._id }),
+      Incident.deleteMany({ monitor: monitor._id }),
+    ]);
 
     res.json({ message: 'Monitor deleted' });
   } catch (err) {
@@ -121,7 +125,9 @@ const getMonitorStats = async (req, res, next) => {
     const avgResponseTimeMs =
       times.length > 0 ? times.reduce((sum, ms) => sum + ms, 0) / times.length : 0;
 
-    res.json({ uptimePercentage, avgResponseTimeMs });
+    const totalIncidents = await Incident.countDocuments({ monitor: monitor._id });
+
+    res.json({ uptimePercentage, avgResponseTimeMs, totalIncidents });
   } catch (err) {
     next(err);
   }

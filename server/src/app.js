@@ -16,6 +16,10 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/monitors', auth, monitorRoutes);
 
+app.use('/api', (req, res) => {
+  res.status(404).json({ message: 'Not found' });
+});
+
 app.use(errorHandler);
 
 module.exports = app;

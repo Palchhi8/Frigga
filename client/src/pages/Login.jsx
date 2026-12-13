@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -15,7 +16,9 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await login(email, password);
+      const res = await api.post('/auth/login', { email, password });
+      const { token, user } = res.data;
+      login(token, user);
       navigate('/');
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed');
@@ -45,7 +48,6 @@ export default function Login() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              minLength={6}
               required
             />
           </div>

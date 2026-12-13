@@ -115,7 +115,7 @@ export default function Dashboard() {
         </div>
         <div>
           <label>URL</label>
-          <input type="text" value={url} onChange={(e) => setUrl(e.target.value)} required />
+          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required />
         </div>
         <div>
           <label>Interval (minutes)</label>

@@ -66,6 +66,8 @@ export default function MonitorDetail() {
 
   if (loading) return <p>Loading monitor...</p>;
 
+  if (error) return <p>{error}</p>;
+
   if (notFound || !monitor) {
     return (
       <div>
@@ -76,15 +78,13 @@ export default function MonitorDetail() {
     );
   }
 
-  if (error) return <p>{error}</p>;
-
   // Checks come back newest first, so reverse them for the chart.
   const chartData = [...checks].reverse().map((check) => ({
     time: new Date(check.createdAt).toLocaleTimeString(),
     responseTimeMs: check.responseTimeMs,
   }));
 
-  const totalIncidents = stats?.totalIncidents ?? incidents.length;
+  const totalIncidents = stats?.totalIncidents ?? 0;
 
   return (
     <div>

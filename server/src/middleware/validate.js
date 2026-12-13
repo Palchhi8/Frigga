@@ -4,6 +4,7 @@ const validate = (schema) => (req, res, next) => {
     const error = result.error.errors[0].message;
     return res.status(400).json({ message: error });
   }
+  req.body = result.data;
   next();
 };
 

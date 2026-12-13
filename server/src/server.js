@@ -2,6 +2,10 @@ const dns = require('dns');
 dns.setServers(['8.8.8.8', '1.1.1.1']); // use Google/Cloudflare DNS so the Atlas SRV lookup works
 
 require('dotenv').config();
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET environment variable is required');
+  process.exit(1);
+}
 const app = require('./app');
 const mongoose = require('./config/db');
 const { startScheduler } = require('./services/scheduler');
