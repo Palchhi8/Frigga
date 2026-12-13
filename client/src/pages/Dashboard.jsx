@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import MonitorCard from '../components/MonitorCard';
 
@@ -14,28 +14,21 @@ export default function Dashboard() {
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState(null);
 
-  const fetchResponseTimes = async (items) => {
-    await Promise.allSettled(
-      items.map(async (monitor) => {
-        const res = await api.get(`/monitors/${monitor._id}/checks`);
-        const latest = res.data[0];
-        setResponseTimes((prev) => ({
-          ...prev,
-          [monitor._id]: latest ? latest.responseTimeMs : null,
-        }));
-      })
-    );
-  };
-
-  const fetchMonitors = async (showLoading = true) => {
-    if (showLoading) {
-      setLoading(true);
-    }
-    setError('');
+  const fetchMonitors = useCallback(async (showLoading = true) => {
     try {
       const res = await api.get('/monitors');
       setMonitors(res.data);
-      await fetchResponseTimes(res.data);
+      setError('');
+      await Promise.allSettled(
+        res.data.map(async (monitor) => {
+          const checkRes = await api.get(`/monitors/${monitor._id}/checks`);
+          const latest = checkRes.data[0];
+          setResponseTimes((prev) => ({
+            ...prev,
+            [monitor._id]: latest ? latest.responseTimeMs : null,
+          }));
+        })
+      );
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load monitors');
     } finally {
@@ -43,16 +36,19 @@ export default function Dashboard() {
         setLoading(false);
       }
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchMonitors();
+    const loadMonitors = async () => {
+      await fetchMonitors();
+    };
+    loadMonitors();
 
     // Refresh silently in the background so statuses stay current
     // without flashing the full-page loading state.
     const timer = setInterval(() => fetchMonitors(false), 30000);
     return () => clearInterval(timer);
-  }, []);
+  }, [fetchMonitors]);
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -63,7 +59,7 @@ export default function Dashboard() {
       setName('');
       setUrl('');
       setIntervalMinutes(5);
-      await fetchMonitors();
+      await fetchMonitors(false);
     } catch (err) {
       setFormError(err.response?.data?.message || 'Failed to add monitor');
     } finally {
@@ -110,16 +106,18 @@ export default function Dashboard() {
         <h2>Add monitor</h2>
         {formError && <p>{formError}</p>}
         <div>
-          <label>Name</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+          <label htmlFor="monitor-name">Name</label>
+          <input id="monitor-name" name="name" type="text" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
-          <label>URL</label>
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required />
+          <label htmlFor="monitor-url">URL</label>
+          <input id="monitor-url" name="url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} required />
         </div>
         <div>
-          <label>Interval (minutes)</label>
+          <label htmlFor="monitor-interval">Interval (minutes)</label>
           <input
+            id="monitor-interval"
+            name="intervalMinutes"
             type="number"
             min="1"
             max="60"

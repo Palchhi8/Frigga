@@ -12,10 +12,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let isRedirectingToLogin = false;
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && window.location.pathname !== '/login') {
+    if (error.response?.status === 401 && window.location.pathname !== '/login' && !isRedirectingToLogin) {
+      isRedirectingToLogin = true;
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
