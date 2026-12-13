@@ -68,6 +68,7 @@ Frigga/
 ├── .gitignore
 ├── README.md
 ├── docs/
+│   ├── demo.mp4
 │   └── screenshots/
 │       ├── dashboard.png
 │       ├── monitor-detail.png
@@ -278,6 +279,8 @@ All suites run against a separate `MONGO_URI_TEST` database. A guard in `server/
 ---
 
 ## Screenshots
+
+- **Demo video**: [Watch end-to-end demo walkthrough (MP4)](docs/demo.mp4)
 
 ![Dashboard monitor list](docs/screenshots/dashboard.png)
 *Dashboard showing the summary strip, filter tabs, sparklines, and 30-segment uptime bars.*
